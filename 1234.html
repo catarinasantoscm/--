@@ -18,9 +18,9 @@
         }
         #game {
             position: relative;
-            width: 100vw; /* Full screen width for mobile */
-            height: 50vh; /* Half screen height */
-            max-width: 800px; /* Cap on larger screens */
+            width: 100vw; /* Full screen width */
+            height: 50vh; /* Half screen height on larger screens */
+            max-width: 800px; /* Cap on desktops */
             max-height: 200px;
             background: #F7E7CE;
             border: 2px solid #000;
@@ -29,8 +29,8 @@
         #heart {
             position: absolute;
             bottom: 0;
-            left: 5%; /* Relative to game width */
-            font-size: clamp(30px, 5vw, 50px); /* Scales with screen */
+            left: 5%; /* Relative start position */
+            font-size: clamp(30px, 5vw, 50px); /* Scales down on small screens */
             user-select: none;
         }
         #heart.jumping {
@@ -41,22 +41,22 @@
         }
         @keyframes jump {
             0% { bottom: 0; }
-            25% { bottom: 20vh; } /* Scales with height */
-            90% { bottom: 20vh; }
+            25% { bottom: 15vh; } /* Lower jump on mobile to fit */
+            90% { bottom: 15vh; }
             100% { bottom: 0; }
         }
         @keyframes hitWall {
             0% { left: 5%; }
-            100% { left: 85%; } /* Near right edge, relative */
+            100% { left: 80%; } /* Closer to edge for mobile */
         }
         .wood {
             position: absolute;
             bottom: 0;
-            width: 2vw; /* Scales */
-            height: 10vh; /* Scales */
+            width: 1.5vw; /* Smaller, scales better */
+            height: 8vh; /* Proportional height */
             background: #660000;
             border-radius: 5px;
-            right: -2vw;
+            right: -1.5vw; /* Start just off-screen */
         }
         #timer {
             position: absolute;
@@ -92,14 +92,20 @@
         /* Mobile-specific tweaks */
         @media (max-width: 600px) {
             #game {
-                height: 40vh; /* Shorter on very small screens */
+                height: 30vh; /* Shorter on mobile to fit better */
             }
             #heart {
-                font-size: 40px;
+                font-size: 35px; /* Slightly smaller heart */
             }
             .wood {
-                width: 3vw;
-                height: 15vh;
+                width: 2vw; /* A bit wider for visibility */
+                height: 10vh; /* Taller relative to game height */
+            }
+            @keyframes jump {
+                0% { bottom: 0; }
+                25% { bottom: 10vh; } /* Even lower jump on very small screens */
+                90% { bottom: 10vh; }
+                100% { bottom: 0; }
             }
         }
     </style>
@@ -126,7 +132,7 @@
         let timer;
         let gameLoop;
         let woodSpawnCounter = 0;
-        const woodSpawnInterval = 100;
+        const woodSpawnInterval = 100; // Spawns every ~5 seconds
 
         function startTimer() {
             timer = setInterval(() => {
@@ -150,15 +156,20 @@
             gameLoop = setInterval(() => {
                 if (!gameRunning) return;
 
+                const gameWidth = game.clientWidth; // Get current game width for responsiveness
+                const moveSpeed = gameWidth / 160; // Speed scales with width (faster on larger screens)
+
                 woods.forEach((wood, index) => {
                     const woodRight = parseInt(wood.style.right || 0);
-                    wood.style.right = (woodRight + 5) + 'px';
+                    wood.style.right = (woodRight + moveSpeed) + 'px'; // Move based on game size
 
-                    if (woodRight > 105) { // Adjusted for responsive width
+                    // Remove when fully off-screen (with buffer)
+                    if (woodRight > gameWidth + 20) {
                         wood.remove();
                         woods.splice(index, 1);
                     }
 
+                    // Collision detection
                     const heartRect = heart.getBoundingClientRect();
                     const woodRect = wood.getBoundingClientRect();
                     if (heartRect.right > woodRect.left && heartRect.left < woodRect.right &&
@@ -193,7 +204,7 @@
                 jump();
             }
         });
-        game.addEventListener('click', jump);
+        game.addEventListener('click', jump); // Touch-friendly
 
         function createWood() {
             const wood = document.createElement('div');
@@ -213,7 +224,7 @@
             woods = [];
             woodSpawnCounter = 0;
             heart.classList.remove('hittingWall');
-            heart.style.left = '5%'; // Reset to relative
+            heart.style.left = '5%';
             gameRunning = true;
             startTimer();
             startGameLoop();
